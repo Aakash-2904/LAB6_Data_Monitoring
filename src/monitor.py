@@ -33,15 +33,26 @@ from config import (DATA_PATH, DRIFT_SHARE_THRESHOLD, EXPERIMENT, FEATURES,
                     MLFLOW_URI, PREDICTION, RANDOM_STATE, REGISTERED_MODEL,
                     REPORTS_DIR, RMSE_DEGRADATION, TARGET, TRAIN_WINDOW_MONTHS)
 from drift import run_report
+from validation import validate_frame, validate_thresholds
 
 warnings.filterwarnings("ignore")
 
 
 # ----------------------------------------------------------------- data / model
-def load_data() -> pd.DataFrame:
-    df = pd.read_csv(DATA_PATH, parse_dates=["dteday"])
+def load_data(path=DATA_PATH) -> pd.DataFrame:
+    df = validate_frame(pd.read_csv(path, parse_dates=["dteday"]))
     df["period"] = df["dteday"].dt.to_period("M").astype(str)
     return df
+
+
+def decide_retrain(drift_share: float, month_rmse: float, base_rmse: float,
+                   drift_threshold: float, rmse_degradation: float) -> tuple[bool, str]:
+    """The trigger. Returns (retrain?, reason)."""
+    drift_fire = drift_share >= drift_threshold
+    perf_fire = month_rmse / base_rmse - 1 > rmse_degradation
+    reason = "+".join(r for r, f in [("data_drift", drift_fire),
+                                     ("performance", perf_fire)] if f) or "none"
+    return drift_fire or perf_fire, reason
 
 
 def make_model() -> RandomForestRegressor:
@@ -119,6 +130,7 @@ def log_training(model, window, baseline_rmse, reason, months_used):
 
 # ------------------------------------------------------------------------- main
 def main(drift_threshold: float, rmse_degradation: float):
+    validate_thresholds(drift_threshold, rmse_degradation)
     REPORTS_DIR.mkdir(exist_ok=True)
     mlflow.set_tracking_uri(MLFLOW_URI)
     mlflow.set_experiment(EXPERIMENT)
@@ -149,11 +161,8 @@ def main(drift_threshold: float, rmse_degradation: float):
             drift = run_report(reference, cur, html)
             month_rmse = rmse(cur[TARGET], cur[PREDICTION])
             ratio = month_rmse / base_rmse
-            drift_fire = drift["drift_share"] >= drift_threshold
-            perf_fire = ratio - 1 > rmse_degradation
-            retrain = drift_fire or perf_fire
-            reason = "+".join(r for r, f in [("data_drift", drift_fire),
-                                             ("performance", perf_fire)] if f) or "none"
+            retrain, reason = decide_retrain(drift["drift_share"], month_rmse, base_rmse,
+                                             drift_threshold, rmse_degradation)
 
             row = {"month": month, "model_version": model_version,
                    "rmse": round(month_rmse, 2),
@@ -220,8 +229,9 @@ def plot(hist: pd.DataFrame, path):
     for j, r in enumerate(hist.itertuples()):
         if r.retrain and j < len(hist) - 1:
             ax.axvline(j + 0.5, color="#e45756", ls=":", lw=1)
-            ax.annotate(r.reason.replace("_", " "), (j + 0.5, ax.get_ylim()[1]),
-                        rotation=90, va="top", ha="right", fontsize=7, color="#e45756")
+            # y in axes coordinates (0..1) so the label always sits inside the plot
+            ax.text(j + 0.45, 0.98, r.reason.replace("_", " "), transform=ax.get_xaxis_transform(),
+                    rotation=90, va="top", ha="right", fontsize=7, color="#e45756")
     ax.set_xticks(list(x), hist["month"], rotation=45, ha="right")
     ax.set_ylabel("RMSE (rentals / hour)")
     ax.set_title("Bike demand model: monthly RMSE under three retraining policies\n"

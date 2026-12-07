@@ -105,11 +105,25 @@ What the run shows:
   (the 2012-12 trigger is the last month, so it does not lead to a retrain: 8 retrains in total). In
   2012-02 the inputs looked normal (drift 0.44) but RMSE was 48% above baseline: that is the 2012 ridership growth
   (concept drift), which a drift-only monitor would have missed.
-- **Drifted columns are the weather columns** (`temp, atemp, hum, windspeed, weathersit`). `hr`, `weekday`,
-  `workingday` never drift, which is what you would expect and a good sanity check on the monitor.
+- **Drift comes from the weather.** Months flagged per column: `temp`, `atemp`, `windspeed` 18/18, `hum` 17/18,
+  `weathersit` 4/18, `holiday` 2/18 (months with a public holiday). `hr`, `weekday` and `workingday` never drift,
+  which is what you would expect from calendar columns and a good sanity check on the monitor.
 - **Never retraining fails badly**: RMSE climbs from 45 to 184 as 2012 demand grows.
 - **The cost of the triggered policy** shows in 2012-01/02 and 2012-05/06, where the model was kept a little too long.
   Monthly retraining is the accuracy ceiling but costs twice the training runs.
+
+## Limitations
+
+- **The baseline comes from one month.** After a retrain, the baseline is the RMSE on the window's last month,
+  which is the month that just triggered the retrain. A bad month gives a high baseline: after 2012-03 it was 98.8,
+  so the performance rule stayed quiet for three months (2012-04 to 2012-06). Averaging the last 2-3 months, or
+  using a normalised error such as RMSE divided by mean demand, would make the trigger steadier.
+- **RMSE grows with demand.** Summer and 2012 months have more rentals, so their absolute errors are larger even when
+  the model is equally good. A relative metric (MAPE, normalised RMSE) would separate "busier" from "worse".
+- **The drift test is very sensitive.** With about 700 rows per month, Evidently flags `temp` / `atemp` /
+  `windspeed` every month, so the drift share mostly moves with `hum` and `weathersit`. Per-column weights, or a
+  stricter distance threshold for the always-drifting columns, would make the data drift rule more selective.
+- **One dataset, one seed, offline replay.** The results are a replay of history, not a live deployment.
 
 ## Screenshots (MLflow UI)
 
@@ -136,7 +150,7 @@ training run is linked to the model version it registered.
 
 Environment notes:
 - Evidently 0.7.23 does not import with pandas 3.x (`infer_dtype_from_object` was removed), so pandas is pinned to 2.3.3.
-- It also fails on Python 3.11.0 (a `typing` generic-alias bug fixed in later 3.11 releases). Use Python 3.11.4+.
+- It also fails on Python 3.11.0 (a `typing` generic-alias bug fixed in later 3.11 releases). Tested on 3.11.16.
 
 ## Project structure
 
@@ -148,7 +162,10 @@ LAB6_DATA_MONITORING/
 ├── src/
 │   ├── config.py                # features, thresholds, paths
 │   ├── drift.py                 # Evidently report + drift numbers for the trigger
-│   └── monitor.py               # monitoring loop, retraining, MLflow, policy comparison
+│   ├── monitor.py               # monitoring loop, retraining trigger, MLflow, policy comparison
+│   └── validation.py            # schema, value ranges and threshold checks
+├── tests/                       # pytest suite (validation, trigger, training, drift)
+├── pytest.ini
 ├── reports/                     # output of the latest run
 │   ├── 2011-07_drift_report.html ... 2012-12_drift_report.html
 │   ├── monitoring_history.csv
@@ -165,18 +182,21 @@ LAB6_DATA_MONITORING/
 ## How to run
 
 ```bash
-python -m venv .venv            # Python 3.11.4+ (tested on 3.11.16)
+python -m venv .venv            # a recent Python 3.11 (tested on 3.11.16; 3.11.0 does not work)
 .venv\Scripts\activate          # Windows  (source .venv/bin/activate on macOS/Linux)
 pip install -r requirements.txt
 
 cd src
 python monitor.py               # about 8 min on a laptop, single CPU core
+cd ..
+python -m pytest                # 27 tests, under 1 min
 ```
 
 Look at the results:
 
 ```bash
 # Evidently: open any reports/<month>_drift_report.html in a browser
+#   (GitHub shows HTML as source code: download the file, or clone the repo and open it locally)
 
 # MLflow UI (from the project root)
 mlflow ui --backend-store-uri sqlite:///mlflow.db
@@ -185,7 +205,42 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 #   Models -> "bike-demand-model": versions 1-9, one per (re)train
 ```
 
+## Validation and tests
+
+**Input validation** (`src/validation.py`) runs before anything is trained. It checks:
+- every required column is present, numeric and has no nulls
+- every value is in range: `temp/atemp/hum/windspeed` in 0..1 (normalised in the source data), `hr` 0..23,
+  `weekday` 0..6, `weathersit` 1..4, `holiday/workingday` 0/1, `cnt` >= 0
+- the command-line thresholds: drift threshold in (0, 1], RMSE degradation in (0, 5]
+
+Bad input stops the run with a message such as `temp: 10 values outside [0.0, 1.0]`, instead of a model quietly
+trained on broken data.
+
+**Tests** (`tests/`, run with `python -m pytest`):
+
+| File | What it checks |
+|---|---|
+| `test_validation.py` | the real dataset passes; missing columns, out-of-range values, negative target, nulls and bad thresholds are rejected |
+| `test_trigger.py` | each retrain reason (none / data drift / performance / both), threshold edges (drift is `>=`, RMSE is strictly `>` 20%) |
+| `test_training.py` | no leakage columns in the features; the 6-month window never contains future months; the baseline really is the forward holdout on the last month; reference predictions are out-of-fold; training is deterministic |
+| `test_drift.py` | Evidently finds zero drift on identical data, and catches a shift injected on purpose into the weather columns while leaving `hr` alone |
+
+## Feedback from earlier labs, addressed here
+
+| Feedback | Where it is handled |
+|---|---|
+| "Add a couple of quick tests so it's not only checked by eye" (Lab 4) / "try adding a few tests" (Lab 3) | `tests/`, 27 pytest tests, see above |
+| "Add input validation (like value ranges)" (Lab 3) | `src/validation.py`: schema, null, range and threshold checks |
+| "Load the model once at startup instead of on every request" (Lab 3) | no API in this lab, but the same idea applies: each model is trained once, kept in memory and reused for every month until the trigger fires; nothing is reloaded or refit per prediction |
+
+## Dataset citation
+
+Fanaee-T, Hadi, and Gama, Joao, "Event labeling combining ensemble detectors and background knowledge",
+*Progress in Artificial Intelligence* (2013), pp. 1-15, Springer Berlin Heidelberg,
+doi:[10.1007/s13748-013-0040-3](https://doi.org/10.1007/s13748-013-0040-3). Data from the
+[UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset) (CC BY 4.0).
+
 ## Tools
 
 Evidently 0.7.23, MLflow 3.18 (tracking + model registry, SQLite backend), scikit-learn 1.9.1, pandas 2.3.3,
-matplotlib.
+matplotlib 3.11.2, pytest 9.2.
