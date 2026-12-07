@@ -22,7 +22,8 @@ retrains instead of 17.
 
 ```mermaid
 flowchart LR
-    A[UCI Bike Sharing<br/>hour.csv] --> B[Split by month]
+    A[UCI Bike Sharing<br/>hour.csv] --> V[Validate<br/>schema + value ranges]
+    V --> B[Split by month]
     B --> C[Train window<br/>last 6 months]
     C --> D[RandomForest<br/>trainer]
     D -->|model + baseline RMSE| E[Current model]
@@ -60,14 +61,16 @@ Left out on purpose:
 
 ## How the loop works
 
-1. Train the first model on 2011-01 to 2011-06.
+1. Validate the data (schema, nulls, value ranges), then train the first model on 2011-01 to 2011-06.
 2. For each month from 2011-07 to 2012-12:
    1. Predict the month with the current model.
    2. Run an Evidently report against the model's training window (reference data): data drift for all 9 features
       plus regression quality. Save it as `reports/<month>_drift_report.html`.
    3. Fire a retrain if **either** rule is true:
       - **data drift**: 50% or more of the monitored columns are drifted (Evidently `DriftedColumnsCount`)
-      - **performance**: monthly RMSE is more than 20% above the model's baseline RMSE
+      - **performance**: monthly RMSE is more than 20% above the model's baseline RMSE. The baseline is a forward
+        holdout: a model trained on the first 5 months of the window, scored on the 6th (an unseen month, like
+        the monitor's real task)
    4. On retrain, train on the latest 6 months (sliding window), register a new model version in MLflow.
 3. Replay the same months with "never retrain" and "retrain every month" and compare.
 
