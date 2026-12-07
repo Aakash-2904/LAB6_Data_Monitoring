@@ -1,5 +1,7 @@
 # LAB 6: Data Drift Monitoring with Automatic Retraining
 
+[![tests](https://github.com/Aakash-2904/LAB6_Data_Monitoring/actions/workflows/tests.yml/badge.svg)](https://github.com/Aakash-2904/LAB6_Data_Monitoring/actions/workflows/tests.yml)
+
 IE7275 MLOps. Based on the course lab `Labs/Data_Labs/Data_Monitoring/Evidently_AI`, extended from a single drift
 report into a working **monitoring loop**: a model is checked every month with Evidently, retrained only when drift
 or a performance drop is detected, and every check, retrain and model version is tracked in MLflow.
@@ -167,6 +169,7 @@ LAB6_DATA_MONITORING/
 │   ├── drift.py                 # Evidently report + drift numbers for the trigger
 │   ├── monitor.py               # monitoring loop, retraining trigger, MLflow, policy comparison
 │   └── validation.py            # schema, value ranges and threshold checks
+├── .github/workflows/tests.yml  # CI: validate data + run pytest on every push
 ├── tests/                       # pytest suite (validation, trigger, training, drift)
 ├── pytest.ini
 ├── reports/                     # output of the latest run
@@ -219,7 +222,8 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 Bad input stops the run with a message such as `temp: 10 values outside [0.0, 1.0]`, instead of a model quietly
 trained on broken data.
 
-**Tests** (`tests/`, run with `python -m pytest`):
+**Tests** (`tests/`, run with `python -m pytest`). GitHub Actions (`.github/workflows/tests.yml`) validates the
+dataset and runs the full suite on every push and pull request; the badge at the top shows the latest result.
 
 | File | What it checks |
 |---|---|

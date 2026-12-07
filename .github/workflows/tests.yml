@@ -1,0 +1,31 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Validate the dataset
+        working-directory: src
+        run: python -c "from monitor import load_data; df = load_data(); print(f'{len(df)} rows valid')"
+
+      - name: Run tests
+        env:
+          MLFLOW_DISABLE_AGENT_HINT: "1"
+        run: python -m pytest -v
