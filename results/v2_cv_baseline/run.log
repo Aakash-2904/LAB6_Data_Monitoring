@@ -1,0 +1,34 @@
+[train] v1 on 2011-01..2011-06  cv_rmse=34.5
+[check] 2011-07  v1  rmse=  45.1  x1.31  drift=0.56  -> RETRAIN (data_drift+performance)
+[train] v2 on 2011-02..2011-07  cv_rmse=36.4
+[check] 2011-08  v2  rmse=  56.1  x1.54  drift=0.44  -> RETRAIN (performance)
+[train] v3 on 2011-03..2011-08  cv_rmse=39.4
+[check] 2011-09  v3  rmse=  53.1  x1.35  drift=0.56  -> RETRAIN (data_drift+performance)
+[train] v4 on 2011-04..2011-09  cv_rmse=40.4
+[check] 2011-10  v4  rmse=  49.0  x1.21  drift=0.44  -> RETRAIN (performance)
+[train] v5 on 2011-05..2011-10  cv_rmse=39.2
+[check] 2011-11  v5  rmse=  55.7  x1.42  drift=0.33  -> RETRAIN (performance)
+[train] v6 on 2011-06..2011-11  cv_rmse=40.4
+[check] 2011-12  v6  rmse=  60.8  x1.50  drift=0.33  -> RETRAIN (performance)
+[train] v7 on 2011-07..2011-12  cv_rmse=42.4
+[check] 2012-01  v7  rmse=  45.8  x1.08  drift=0.44  -> ok
+[check] 2012-02  v7  rmse=  56.5  x1.33  drift=0.44  -> RETRAIN (performance)
+[train] v8 on 2011-09..2012-02  cv_rmse=41.9
+[check] 2012-03  v8  rmse=  95.6  x2.28  drift=0.56  -> RETRAIN (data_drift+performance)
+[train] v9 on 2011-10..2012-03  cv_rmse=49.9
+[check] 2012-04  v9  rmse=  89.8  x1.80  drift=0.44  -> RETRAIN (performance)
+[train] v10 on 2011-11..2012-04  cv_rmse=54.6
+[check] 2012-05  v10  rmse=  82.8  x1.52  drift=0.44  -> RETRAIN (performance)
+[train] v11 on 2011-12..2012-05  cv_rmse=54.3
+[check] 2012-06  v11  rmse=  62.6  x1.15  drift=0.56  -> RETRAIN (data_drift)
+[train] v12 on 2012-01..2012-06  cv_rmse=48.3
+[check] 2012-07  v12  rmse=  62.3  x1.29  drift=0.44  -> RETRAIN (performance)
+[train] v13 on 2012-02..2012-07  cv_rmse=50.5
+[check] 2012-08  v13  rmse=  59.8  x1.18  drift=0.44  -> ok
+[check] 2012-09  v13  rmse=  71.9  x1.43  drift=0.44  -> RETRAIN (performance)
+[train] v14 on 2012-04..2012-09  cv_rmse=52.7
+[check] 2012-10  v14  rmse=  71.0  x1.35  drift=0.56  -> RETRAIN (data_drift+performance)
+[train] v15 on 2012-05..2012-10  cv_rmse=54.0
+[check] 2012-11  v15  rmse= 121.3  x2.25  drift=0.44  -> RETRAIN (performance)
+[train] v16 on 2012-06..2012-11  cv_rmse=54.4
+[check] 2012-12  v16  rmse=  87.8  x1.61  drift=0.56  -> RETRAIN (data_drift+performance)

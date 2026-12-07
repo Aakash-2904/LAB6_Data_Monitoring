@@ -1,0 +1,27 @@
+[train] v1 on 2011-01..2011-06  baseline_rmse=47.8
+[check] 2011-07  v1  rmse=  45.1  x0.94  drift=0.56  -> RETRAIN (data_drift)
+[train] v2 on 2011-02..2011-07  baseline_rmse=45.3
+[check] 2011-08  v2  rmse=  56.1  x1.24  drift=0.44  -> RETRAIN (performance)
+[train] v3 on 2011-03..2011-08  baseline_rmse=56.5
+[check] 2011-09  v3  rmse=  53.1  x0.94  drift=0.56  -> RETRAIN (data_drift)
+[train] v4 on 2011-04..2011-09  baseline_rmse=50.1
+[check] 2011-10  v4  rmse=  49.0  x0.98  drift=0.44  -> ok
+[check] 2011-11  v4  rmse=  55.7  x1.11  drift=0.33  -> ok
+[check] 2011-12  v4  rmse=  58.4  x1.16  drift=0.44  -> ok
+[check] 2012-01  v4  rmse=  59.2  x1.18  drift=0.44  -> ok
+[check] 2012-02  v4  rmse=  74.3  x1.48  drift=0.44  -> RETRAIN (performance)
+[train] v5 on 2011-09..2012-02  baseline_rmse=48.4
+[check] 2012-03  v5  rmse=  95.6  x1.97  drift=0.56  -> RETRAIN (data_drift+performance)
+[train] v6 on 2011-10..2012-03  baseline_rmse=98.8
+[check] 2012-04  v6  rmse=  89.8  x0.91  drift=0.44  -> ok
+[check] 2012-05  v6  rmse=  88.4  x0.89  drift=0.44  -> ok
+[check] 2012-06  v6  rmse= 100.8  x1.02  drift=0.67  -> RETRAIN (data_drift)
+[train] v7 on 2012-01..2012-06  baseline_rmse=61.6
+[check] 2012-07  v7  rmse=  62.3  x1.01  drift=0.44  -> ok
+[check] 2012-08  v7  rmse=  72.2  x1.17  drift=0.44  -> ok
+[check] 2012-09  v7  rmse=  70.0  x1.14  drift=0.44  -> ok
+[check] 2012-10  v7  rmse=  92.4  x1.50  drift=0.44  -> RETRAIN (performance)
+[train] v8 on 2012-05..2012-10  baseline_rmse=72.1
+[check] 2012-11  v8  rmse= 121.3  x1.68  drift=0.44  -> RETRAIN (performance)
+[train] v9 on 2012-06..2012-11  baseline_rmse=120.1
+[check] 2012-12  v9  rmse=  87.8  x0.73  drift=0.56  -> RETRAIN (data_drift)

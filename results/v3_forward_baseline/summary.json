@@ -1,0 +1,15 @@
+{
+  "months_monitored": 18,
+  "drift_triggered": {
+    "retrains": 8,
+    "mean_rmse": 73.98
+  },
+  "never_retrain": {
+    "retrains": 0,
+    "mean_rmse": 109.26
+  },
+  "monthly_retrain": {
+    "retrains": 17,
+    "mean_rmse": 67.49
+  }
+}
