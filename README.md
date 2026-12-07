@@ -111,6 +111,21 @@ What the run shows:
 - **The cost of the triggered policy** shows in 2012-01/02 and 2012-05/06, where the model was kept a little too long.
   Monthly retraining is the accuracy ceiling but costs twice the training runs.
 
+## Screenshots (MLflow UI)
+
+**Experiment runs**: one parent `monitoring_loop` run with 18 monthly `check_*` runs and 9 `train_*` runs; each
+training run is linked to the model version it registered.
+
+![MLflow runs](screenshots/mlflow_experiment_runs.png)
+
+**Parent run metrics**: mean RMSE per policy, and drift share / RMSE for every monitored month (step 0 = 2011-07).
+
+![MLflow metrics](screenshots/mlflow_parent_run_metrics.png)
+
+**Model registry**: `bike-demand-model`, versions 1-9, one per (re)train.
+
+![MLflow registry](screenshots/mlflow_model_registry.png)
+
 ## Iterations (what went wrong and how it was fixed)
 
 | Version | Change | Outcome |
@@ -139,6 +154,7 @@ LAB6_DATA_MONITORING/
 │   ├── monitoring_history.csv
 │   ├── rmse_over_time.png
 │   └── summary.json
+├── screenshots/                 # MLflow UI: runs, metrics, model registry
 ├── results/
 │   ├── v2_cv_baseline/          # earlier run, kept for comparison
 │   └── v3_forward_baseline/     # final run
